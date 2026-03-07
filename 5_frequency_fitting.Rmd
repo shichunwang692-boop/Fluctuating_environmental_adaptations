@@ -1,0 +1,123 @@
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(stringr)
+library(tidyr)
+library(ggpubr)
+coding_type<-c("S","N","Non","Frame_shifting_indels","Frame_conserving_indels")
+noncoding_type<-c("SNV_noncoding","indel_noncoding")
+
+data_mutation<-read.table("/Users/wangshichun/Library/CloudStorage/OneDrive/mutation/4_mutations_all.txt",header=TRUE,sep="\t")%>%
+  mutate(category=ifelse(type2%in%coding_type,"coding","noncoding"))
+##80generation
+data_80g<-data_mutation %>% filter(grepl("changing_80g",changing_80g))
+#calculate coding/noncoding
+count_80g<-data_80g %>% count(condition1,condition3,changing_80g,category)
+ratio_80g <- count_80g %>%
+  group_by(condition1,condition3, changing_80g) %>%
+  summarise(coding = sum(n[category == "coding"]),
+            noncoding = sum(n[category == "noncoding"]),.groups="keep") %>%
+  mutate(ratio = coding / noncoding) 
+#classify changing and constant
+changing_80g_ratios<-ratio_80g[ratio_80g$condition1=="changing",]
+constant_80g_ratios<-ratio_80g[ratio_80g$condition1=="constant",] %>% 
+  group_by(condition1,changing_80g) %>%
+  summarise(mean=mean(ratio),.groups="keep")
+#calculate final constant/changing ratio
+result_80g <- merge(changing_80g_ratios, constant_80g_ratios, by = "changing_80g", suffixes = c(".changing", ".constant")) %>%
+  group_by(changing_80g) %>%
+  summarise(n=ratio/mean)
+
+##32generation
+data_32g<-data_mutation %>% filter(grepl("changing_32g",changing_32g))
+count_32g<-data_32g %>% count(condition1,condition3,changing_32g,category)
+ratio_32g <- count_32g %>%
+  group_by(condition1,condition3, changing_32g) %>%
+  summarise(coding = sum(n[category == "coding"]),
+            noncoding = sum(n[category == "noncoding"]),.groups="keep") %>%
+  mutate(ratio = coding / noncoding) 
+changing_32g_ratios<-ratio_32g[ratio_32g$condition1=="changing",]
+constant_32g_ratios<-ratio_32g[ratio_32g$condition1=="constant",] %>% 
+  group_by(condition1,changing_32g) %>%
+  summarise(mean=mean(ratio),.groups="keep")
+result_32g <- merge(changing_32g_ratios, constant_32g_ratios, by = "changing_32g", suffixes = c(".changing", ".constant")) %>%
+  group_by(changing_32g) %>%
+  summarise(n=ratio/mean)
+
+##16generation
+data_16g<-data_mutation %>% filter(grepl("changing_16g",changing_16g))
+count_16g<-data_16g %>% count(condition1,condition3,changing_16g,category)
+ratio_16g <- count_16g %>%
+  group_by(condition1,condition3, changing_16g) %>%
+  summarise(coding = sum(n[category == "coding"]),
+            noncoding = sum(n[category == "noncoding"]),.groups="keep") %>%
+  mutate(ratio = coding / noncoding) 
+changing_16g_ratios<-ratio_16g[ratio_16g$condition1=="changing",]
+constant_16g_ratios<-ratio_16g[ratio_16g$condition1=="constant",] %>% 
+  group_by(condition1,changing_16g) %>%
+  summarise(mean=mean(ratio),.groups="keep")
+#replicate to cater for changing
+constant_16g_ratios <- data.frame(
+  condition1 = rep("constant", 4),  
+  changing_16g = c("changing_16g_1", "changing_16g_2", "changing_16g_3", "changing_16g_4"),
+  mean = rep(constant_16g_ratios$mean, each = 2) 
+)
+result_16g <- merge(changing_16g_ratios, constant_16g_ratios, by = "changing_16g", suffixes = c(".changing", ".constant")) %>%
+  group_by(changing_16g) %>%
+  summarise(n=ratio/mean)
+
+##8generation
+data_8g<-data_mutation %>% filter(grepl("changing_8g",changing_8g))
+count_8g<-data_8g %>% count(condition1,condition3,changing_8g,category)
+ratio_8g <- count_8g %>%
+  group_by(condition1,condition3, changing_8g) %>%
+  summarise(coding = sum(n[category == "coding"]),
+            noncoding = sum(n[category == "noncoding"]),.groups="keep") %>%
+  mutate(ratio = coding / noncoding) 
+changing_8g_ratios<-ratio_8g[ratio_8g$condition1=="changing",]
+constant_8g_ratios<-ratio_8g[ratio_8g$condition1=="constant",] %>% 
+  group_by(condition1,changing_8g) %>%
+  summarise(mean=mean(ratio),.groups="keep")
+
+#replicate to cater for changing
+constant_8g_ratios <- data.frame(
+  condition1 = rep("constant", 4),  
+  changing_8g = c("changing_8g_1", "changing_8g_2", "changing_8g_3", "changing_8g_4"),
+  mean = rep(constant_8g_ratios$mean, each = 4) 
+)
+result_8g <- merge(changing_8g_ratios, constant_8g_ratios, by = "changing_8g", suffixes = c(".changing", ".constant")) %>%
+  group_by(changing_8g) %>%
+  summarise(n=ratio/mean)
+
+df_list <- list(result_8g, result_16g, result_32g, result_80g)
+data_all <- lapply(df_list, function(df) {
+  data.frame(mean = mean(df$n), sd_n = sd(df$n)/sqrt(nrow(df)))
+})
+final_data <- do.call(rbind, data_all)
+final_data$generation <- sapply(strsplit(c("1/8","1/16","1/32","1/80"),"/"),
+                                function(x) as.numeric(x[1])/as.numeric(x[2]))
+final_data <- final_data[, c("generation", "mean", "sd_n")]
+
+final_data$generation<-c(1/8,1/16,1/32,1/80)
+df_combined<-bind_rows(
+  data.frame(n=result_8g$n,generation=1/8),
+  data.frame(n=result_16g$n,generation=1/16),
+  data.frame(n=result_32g$n,generation=1/32),
+  data.frame(n=result_80g$n,generation=1/80)
+)
+cor_test_result<-cor.test(df_combined$generation,df_combined$n,method="pearson")
+
+p<-ggplot(final_data,aes(x=generation,y=mean))+
+  geom_point(color="#3A55A5",size=3)+
+  geom_smooth(data=df_combined,aes(x=generation,y=n),method="lm",formula=y~x,se=TRUE,linetype="dashed")+
+  scale_x_continuous(breaks=c(1/80,1/32,1/16,1/8),labels=c("1/80","1/32","1/16","1/8"))+
+  scale_y_continuous(limits=c(0,2),breaks=seq(0,1.2,0.4))+
+  stat_cor(data=df_combined,aes(x=generation,y=n),method="pearson")+
+  geom_errorbar(aes(ymin=mean-sd_n,ymax=mean+sd_n),width=0.003,linewidth=0.5)+
+  labs(x="The duration of each condition in a changing environment",y="Constant/Changing")+
+  theme_minimal()+
+  theme(plot.background=element_blank(),panel.grid.major=element_blank(),panel.grid.minor=element_blank(),axis.line=element_line(linewidth=0.8),axis.ticks=element_line(linewidth=0.8))
+
+print(p)
+```

@@ -1,0 +1,99 @@
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(tidyverse)
+
+data_adaptive<-read.table("/Users/wangshichun/Library/CloudStorage/OneDrive-个人/mutation/7_env_all_gene_hits_b100000", header=TRUE)
+
+constant_number<-data_adaptive %>% filter(startsWith(env,"env")) %>% 
+  group_by(gene) %>% 
+  summarise(env_n=n(),replicate_n=sum(no_of_samples)) %>%
+  arrange(desc(env_n),desc(replicate_n)) %>%
+  mutate(index=row_number())
+constant_number$gene <- factor(constant_number$gene, levels = constant_number$gene)  
+
+changing_number<-data_adaptive %>% filter(startsWith(env,"changing")) %>% 
+  group_by(gene) %>% 
+  summarise(env_n=n(),replicate_n=sum(no_of_samples)) %>%
+  arrange(desc(replicate_n),desc(env_n)) %>%
+  mutate(index=row_number())
+changing_number$gene <- factor(changing_number$gene, levels = changing_number$gene) 
+
+# p <- ggplot(changing_number, aes(x=gene)) + 
+#   labs(y="", x="")+  
+ggplot(constant_number[1:10,], aes(x = reorder(gene, -env_n), y = env_n)) +  
+  geom_bar(stat = "identity", fill = "steelblue", width = 0.6) +  
+  geom_text(aes(label=env_n), vjust = -0.3, size=4) + 
+  labs(x = "Gene", y = NULL, title = NULL) +                    
+  theme(  
+    panel.background = element_blank(),                         
+    panel.grid.major = element_blank(),                          
+    panel.grid.minor = element_blank(),                          
+    axis.title.y = element_blank(), 
+    axis.title.x = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.text.y = element_blank(),                               
+    axis.ticks.y = element_blank() ,
+    axis.ticks.x=element_blank(),
+    axis.line.x = element_line(color = "black", size = 0.8),
+  )  
+
+constant_gene<-data_adaptive %>% filter(startsWith(env,"env")) %>% 
+  group_by(env) %>% summarise(n=n_distinct(gene)) %>%
+  group_by(n) %>% summarise (no_of_samples=n_distinct(env))
+row0<-data.frame(n=0,no_of_samples=(100-sum(constant_gene$no_of_samples)))
+constant_gene<-bind_rows(constant_gene,row0)
+
+constant_values<-rep(constant_gene$n, constant_gene$no_of_samples)
+          
+c1<-median(constant_gene$n)
+ggplot(constant_gene, aes(x = as.factor(n), y = no_of_samples)) +  
+  geom_bar(stat = "identity", fill = "#38529b", width = 0.8) +  
+  labs(x = "Gene", y = NULL, title = NULL) +                    
+  theme(  
+    panel.background = element_blank(),                         
+    panel.grid.major = element_blank(),                          
+    panel.grid.minor = element_blank(),                          
+    axis.title.y = element_blank(),   
+    axis.title.x = element_blank(),  
+    axis.line.x = element_line(color = "black", size = 0.8),  
+    axis.line.y = element_line(color = "black", size = 0.8)  
+  ) +  
+  scale_x_discrete(drop = FALSE)  +
+  scale_y_continuous(limits = c(0, 40), breaks = seq(0, 40, 10))
+
+changing_gene<-data_adaptive %>% filter(startsWith(env,"changing")) %>% 
+  group_by(env) %>% summarise(n=n_distinct(gene)) %>%
+  group_by(n) %>% summarise (no_of_samples=n_distinct(env))
+row0<-data.frame(n=0,no_of_samples=(22-sum(changing_gene$no_of_samples)))
+changing_gene<-bind_rows(changing_gene,row0)
+
+changing_values<-rep(changing_gene$n, changing_gene$no_of_samples)
+
+ggplot(changing_gene, aes(x = as.factor(n), y = no_of_samples)) +  
+  geom_bar(stat = "identity", fill = "#de2a29", width = 0.8) +  
+  labs(x = "Gene", y = NULL, title = NULL) +                    
+  theme(  
+    panel.background = element_blank(),                         
+    panel.grid.major = element_blank(),                          
+    panel.grid.minor = element_blank(),                          
+    axis.title.y = element_blank(),   
+    axis.title.x = element_blank(),  
+    axis.line.x = element_line(color = "black", size = 0.8),  
+    axis.line.y = element_line(color = "black", size = 0.8)  
+  ) +  
+  scale_x_discrete(drop = FALSE)  +
+  scale_y_continuous(limits = c(0, 15), breaks = seq(0, 15, 5))
+
+all_gene<-full_join(constant_gene, changing_gene, by = "n") %>% 
+  mutate(across(where(is.numeric), ~replace_na(., 0)))%>% arrange(n)
+
+wilcox.test(constant_values, changing_values)
+
+
+
+```
+
+

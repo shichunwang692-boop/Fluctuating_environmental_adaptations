@@ -1,0 +1,78 @@
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+coding_type <- c("S","N","Non","Frame_shifting_indels","Frame_conserving_indels")
+noncoding_type <- c("SNV_noncoding","indel_noncoding")
+
+data_mutation <- read.table("C:/Users/86159/Desktop/mutation/4_mutations_all.txt", header=TRUE, sep="\t")
+
+# constant_coding <- data_mutation %>% filter(condition1 == 'constant', type2 %in% coding_type)
+# constant_noncoding <- data_mutation %>% filter(condition1 == 'constant', type2 %in% noncoding_type)
+# constant_coding_result <- nrow(constant_coding)
+# constant_noncoding_result <- nrow(constant_noncoding)
+
+#####
+constant_coding <- data_mutation %>% filter(condition1 == 'constant', type2 %in% coding_type,condition2!="env_304")
+constant_noncoding <- data_mutation %>% filter(condition1 == 'constant', type2 %in% noncoding_type,condition2!="env_304")
+constant_coding_result <- nrow(constant_coding)
+constant_noncoding_result <- nrow(constant_noncoding)
+
+changing_coding <- data_mutation %>% filter(condition1 == 'changing', type2 %in% coding_type ,condition2!="changing_8g",
+                                            condition3!="changing_80g_2",condition3!="changing_32g_1",condition3!="changing_16g_1",condition3!="changing_16g_2")
+changing_noncoding <- data_mutation %>% filter(condition1 == 'changing', type2 %in% noncoding_type,condition2!="changing_8g",
+                                               condition3!="changing_80g_2",condition3!="changing_32g_1",condition3!="changing_16g_1",condition3!="changing_16g_2")
+changing_coding_result <- nrow(changing_coding)
+changing_noncoding_result <- nrow(changing_noncoding)
+
+table <- matrix(c(constant_coding_result, changing_coding_result,
+                  constant_noncoding_result, changing_noncoding_result),
+                nrow=2, ncol=2)
+p_value <- chisq.test(table)$p.value
+p_value <- sprintf("%.1e", p_value)
+
+constant_ratio <- round(constant_coding_result/constant_noncoding_result, 3)
+changing_ratio <- round(changing_coding_result/changing_noncoding_result, 3)
+
+data <- data.frame(label = c("constant","changing"),
+                   ratio = c(constant_ratio, changing_ratio))
+
+p1 <- ggplot(data, aes(x = label, y = ratio)) +
+  geom_bar(aes(fill = label), stat = "identity", width = 0.6) +
+  scale_fill_manual(values = c("constant" = "#3A55A5", "changing" = "#ED2227")) +
+  labs(y = "Coding/Noncoding", x = NULL) +
+  coord_flip(clip = "off") +
+  theme_minimal() +
+  theme(
+    axis.line = element_line(color="black", linewidth=1),
+    panel.grid = element_blank(),
+    axis.text = element_text(size = 20, color="black"),
+    axis.title = element_text(size = 20),
+    axis.ticks = element_line(linewidth=1),
+    legend.position = "none",
+    plot.margin = margin(20, 50, 20, 20)
+  ) +
+  geom_text(aes(label = sprintf("%.3f", ratio)), position = position_dodge(width = 0.6), hjust = -0.2, size = 6) +
+  scale_y_continuous(limits = c(0, max(data$ratio)*1.3), expand = c(0, 0)) +
+  
+  geom_segment(aes(x = 0.75, xend = 2.25, y = max(data$ratio)*1.05, yend = max(data$ratio)*1.05), 
+               linetype = "solid", size = 0.5) +
+  annotate("text", x = 1.5, y = max(data$ratio)*1.08, label = paste("p =", format(p_value, scientific = TRUE)), 
+           size = 6, hjust = 0) 
+  
+  # geom_hline(yintercept = 0.087, color = "black", linetype = "dashed", linewidth = 1) +
+  # 
+  # geom_hline(yintercept = 0.0088, color = "#667EA6", linetype = "dashed", linewidth = 1) +
+  # annotate("text", x = 2.05, y = 0.008835, label = "between species", color = "#667EA6", size = 4, hjust = 0, vjust = -1) +
+  # 
+  # geom_hline(yintercept = 0.026, color = "#C97E7E", linetype = "dashed", linewidth = 1) +
+  # annotate("text", x = 2.05, y = 0.026084, label = "within species", color = "#C97E7E", size = 4, hjust = 0, vjust = -1)
+
+print(p1)
+
+
+
+
+```
+

@@ -1,0 +1,236 @@
+
+```{r}
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+
+#####
+#80g
+
+prefix <- "80g_"
+suffix_changing <- "_changing_value"
+suffix_constant <- "_constant_value"
+
+num_loops <- 10
+results_80g <- vector("list", num_loops)
+p_values_80g <- numeric(num_loops)  
+constant_80g_value <- numeric(num_loops)  
+changing_80g_value <- numeric(num_loops)  
+
+for (i in 1:num_loops) {
+  name_changing <- paste0(prefix, i, suffix_changing)
+  name_constant <- paste0(prefix, i, suffix_constant)
+  
+  path_changing <- paste0("C:/Users/86159/Desktop/mutation/changing_80g/LOF_coding/", name_changing)
+  path_constant <- paste0("C:/Users/86159/Desktop/mutation/changing_80g/LOF_coding/", name_constant)
+  
+  data_changing <- read.table(path_changing, header = TRUE, sep = "\t")
+  data_constant <- read.table(path_constant, header = TRUE, sep = "\t")
+  
+  changing_80g_value[i] <- data_changing$value[1]
+  constant_80g_value[i] <- mean(data_constant$value)
+  
+  
+  t_test_results <- t.test(data_constant$value,mu=changing_80g_value[i])
+  
+  p_value <- t_test_results$p.value
+  p_values_80g[i] <- p_value  # Store p-value for individual test
+  
+  results_80g[[i]] <- c(paste0("80g_", i), changing_80g_value[i], constant_80g_value[i], p_value)
+}
+
+results_array_80g <- do.call(rbind, results_80g)
+data_80g <- as.data.frame(results_array_80g, stringsAsFactors = FALSE)  
+names(data_80g) <- c("label", "changing", "constant", "p_value")
+
+data_80g$changing <- as.numeric(data_80g$changing)
+data_80g$constant <- as.numeric(data_80g$constant)
+data_80g$p_value <- as.numeric(data_80g$p_value)
+#####
+#32g
+
+prefix <- "32g_"
+
+num_loops <- 4
+results_32g <- vector("list", num_loops)
+p_values_32g <- numeric(num_loops)  
+constant_32g_value <- numeric(num_loops) 
+changing_32g_value <- numeric(num_loops)  
+
+for (i in 1:num_loops) {
+  name_changing <- paste0(prefix, i, suffix_changing)
+  name_constant <- paste0(prefix, i, suffix_constant)
+  
+  path_changing <- paste0("C:/Users/86159/Desktop/mutation/changing_32g/LOF_coding/", name_changing)
+  path_constant <- paste0("C:/Users/86159/Desktop/mutation/changing_32g/LOF_coding/", name_constant)
+  
+  data_changing <- read.table(path_changing, header = TRUE, sep = "\t")
+  data_constant <- read.table(path_constant, header = TRUE, sep = "\t")
+  
+  changing_32g_value[i] <- data_changing$value[1]
+  constant_32g_value[i] <- mean(data_constant$value)
+  
+  
+  t_test_results <- t.test(data_constant$value,mu=changing_32g_value[i])
+  
+  p_value <- t_test_results$p.value
+  p_values_32g[i] <- p_value  # Store p-value for individual test
+  
+  results_32g[[i]] <- c(paste0("32g_", i), changing_32g_value[i], constant_32g_value[i], p_value)
+}
+
+results_array_32g <- do.call(rbind, results_32g)
+data_32g <- as.data.frame(results_array_32g, stringsAsFactors = FALSE)  
+names(data_32g) <- c("label", "changing", "constant", "p_value")
+
+data_32g$changing <- as.numeric(data_32g$changing)
+data_32g$constant <- as.numeric(data_32g$constant)
+data_32g$p_value <- as.numeric(data_32g$p_value)
+
+#####
+#16g
+prefix <- "16g_"
+
+num_loops <- 2
+results_16g <- vector("list", num_loops)
+p_values_16g <- numeric(num_loops)  
+constant_16g_value <- numeric(num_loops) 
+changing_16g_value <- numeric(num_loops) 
+
+for (i in 1:num_loops){
+  name_constant<-paste0(prefix,2*i-1,2*i,suffix_constant)
+  path_constant<-paste0("C:/Users/86159/Desktop/mutation/changing_16g/LOF_coding/", name_constant)
+  data_constant <- read.table(path_constant, header = TRUE, sep = "\t")
+  constant_16g_value[i] <- mean(data_constant$value)
+  for (j in (2*i-1):(2*i)){
+    name_changing <- paste0(prefix, j, suffix_changing)
+    path_changing <- paste0("C:/Users/86159/Desktop/mutation/changing_16g/LOF_coding/", name_changing)
+    data_changing <- read.table(path_changing, header = TRUE, sep = "\t")
+    changing_16g_value[j] <- data_changing$value[1]
+    t_test_results <- t.test(data_constant$value,mu=changing_16g_value[j])
+    p_value <- t_test_results$p.value
+    p_values_16g[j] <- p_value
+    results_16g[[j]] <- c(paste0("16g_", j), changing_16g_value[j], constant_16g_value[i], p_values_16g[j])
+  }
+  
+}
+
+results_array_16g <- do.call(rbind, results_16g)
+data_16g <- as.data.frame(results_array_16g, stringsAsFactors = FALSE)  
+names(data_16g) <- c("label", "changing", "constant", "p_value")
+
+data_16g$changing <- as.numeric(data_16g$changing)
+data_16g$constant <- as.numeric(data_16g$constant)
+data_16g$p_value <- as.numeric(data_16g$p_value)
+
+#####
+prefix <- "8g_"
+suffix_changing <- "_changing_value"
+suffix_constant <- "_constant_value"
+
+num_loops <- 1
+results_8g <- vector("list", num_loops * 4)  # Assuming 4 changing files per loop
+p_values_8g <- numeric(num_loops * 4)  
+constant_8g_value <- numeric(num_loops) 
+changing_8g_value <- numeric(num_loops * 4)  # For each changing file
+
+for (i in 1:num_loops) {
+  name_constant <- paste0(prefix, 4 * i - 3, 4 * i - 2, 4 * i - 1, 4 * i, suffix_constant)
+  path_constant <- paste0("C:/Users/86159/Desktop/mutation/changing_8g/LOF_coding/", name_constant)
+  data_constant <- read.table(path_constant, header = TRUE, sep = "\t")
+  
+  constant_8g_value[i] <- mean(data_constant$value)
+  
+  for (j in (4 * i - 3):(4 * i)) {
+    name_changing <- paste0(prefix, j, suffix_changing)
+    path_changing <- paste0("C:/Users/86159/Desktop/mutation/changing_8g/LOF_coding/", name_changing)
+    data_changing <- read.table(path_changing, header = TRUE, sep = "\t")
+    
+    changing_8g_value[j] <- data_changing$value[1]
+    
+    # Run t-test
+    t_test_results <- t.test(data_constant$value, mu = changing_8g_value[j])
+    p_value <- t_test_results$p.value
+    p_values_8g[j] <- p_value
+    
+    # Store results
+    results_8g[[j]] <- c(paste0("8g_", j), changing_8g_value[j], constant_8g_value[i], p_values_8g[j])
+  }
+}
+
+# Convert results into data frame
+results_array_8g <- do.call(rbind, results_8g)
+data_8g <- as.data.frame(results_array_8g, stringsAsFactors = FALSE)  
+names(data_8g) <- c("label", "changing", "constant", "p_value")
+
+# Convert columns to appropriate types
+data_8g$changing <- as.numeric(data_8g$changing)
+data_8g$constant <- as.numeric(data_8g$constant)
+data_8g$p_value <- as.numeric(data_8g$p_value)
+
+#####
+#combine all data
+data_80g<-data_80g %>% filter(label != "80g_2")
+data_32g<-data_32g %>% filter(label != "32g_1")
+data_16g<-data_16g %>% filter(label != "16g_1" & label != "16g_2")
+data<-rbind(data_80g,data_32g,data_16g)
+df_long <- data %>%
+  pivot_longer(cols = c(constant, changing),
+               names_to = "Category",
+               values_to = "Value") %>%
+  mutate(is_dashed = if_else(p_value > 0.05, "dashed", "solid"))
+df_long$Category <- factor(df_long$Category, levels = c("constant", "changing"))
+#####
+#plot
+final_t_test <- t.test(data$changing, data$constant, paired = TRUE)$p.value
+
+# df_long <- data_16g %>%
+#   pivot_longer(cols = c(constant, changing),
+#                names_to = "Category",
+#                values_to = "Value") %>%
+#   mutate(is_dashed = if_else(p_value > 0.05, "dashed", "solid"))
+
+df_long$Category <- factor(df_long$Category, levels = c("constant", "changing"))
+
+p <- ggplot(df_long, aes(x = Category, y = Value, group = label)) +
+  geom_line(aes(linetype = is_dashed)) +  
+  geom_point(aes(color = Category), size = 6) + 
+  geom_text(data = filter(df_long, Category == "changing"), 
+            aes(label = label), hjust = -0.3, vjust = 0.5, size = 3) + 
+  scale_color_manual(values = c("constant" = "#3A55A5", "changing" = "#ED2227")) +
+  scale_linetype_manual(values = c("solid" = "solid", "dashed" = "dashed")) + 
+  labs(y = "coding-to-noncoding ratio") +
+  
+  theme_minimal() +
+  theme(
+    axis.line = element_line(colour = "grey40"),
+    panel.grid = element_blank(),   
+    panel.border = element_rect(colour = "grey", fill = NA, size = 1),  
+    plot.background = element_rect(colour = "grey", fill = NA, size = 1),
+    legend.position = "none",
+    axis.ticks.y = element_line(color = "black", size = 0.5),
+    axis.ticks.x = element_line(color = "black", size = 0.5),
+    axis.ticks.length = unit(0.1, "cm")
+  ) +  
+  annotate("text", x = 1.5, y = max(df_long$Value) + 0.05, 
+           label = paste("P=", round(final_t_test, 4)), size = 4, color = "black", hjust = 1.7, vjust = 0.3) +
+  
+  geom_hline(yintercept = 1.6419, linetype = "dashed", color = "#667EA6", size = 1) +
+  geom_hline(yintercept = 1.5, linetype = "dashed", color = "#C97E7E", size = 1) +
+  geom_hline(yintercept = 2.68, linetype = "dashed", color = "grey10", size = 1) 
+  
+  # scale_y_continuous(
+  #   limits = c(0, 1),
+  #   breaks = seq(0, 1, by = 0.1),
+  #   labels = scales::number_format(accuracy = 0.1),
+  #   expand = c(0, 0)
+  # )
+p <- p + coord_cartesian(clip = "off")
+print(p)
+
+
+
+
+
+```
+
